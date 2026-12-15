@@ -1,5 +1,5 @@
 import { baseApi, cleanParams, transformError, unwrapData, unwrapList } from './baseApi';
-import type { ApiEnvelope, Paginated, User, UserDetails, UsersQuery } from './types';
+import type { ApiEnvelope, IdentityStatus, Paginated, User, UserDetails, UsersQuery } from './types';
 
 export const usersApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -61,7 +61,24 @@ export const usersApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_r, _e, { id }) => [{ type: 'User', id }, { type: 'User', id: 'LIST' }, 'Overview'],
     }),
+    // Manual review of identity verification (women-only, 18+)
+    setIdentityDecision: build.mutation<IdentityStatus, { id: string; status: 'approved' | 'declined' }>({
+      query: ({ id, status }) => ({
+        url: `/admin/users/${id}/identity-verification`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      transformResponse: (r: ApiEnvelope<IdentityStatus>) => unwrapData(r),
+      transformErrorResponse: transformError,
+      invalidatesTags: (_r, _e, { id }) => [{ type: 'User', id }, { type: 'User', id: 'LIST' }, 'Overview'],
+    }),
   }),
 });
 
-export const { useGetUsersQuery, useLazyGetUsersQuery, useGetUserDetailsQuery, useUpdateUserStatusMutation } = usersApi;
+export const {
+  useGetUsersQuery,
+  useLazyGetUsersQuery,
+  useGetUserDetailsQuery,
+  useUpdateUserStatusMutation,
+  useSetIdentityDecisionMutation,
+} = usersApi;

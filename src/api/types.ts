@@ -81,10 +81,42 @@ export interface User {
   languages?: string[];
   status: 'active' | 'suspended' | string;
   is_suspended?: boolean;
+  /** email verified (OTP) */
   verified?: boolean;
   is_onboarding_completed?: boolean;
   createdAt: string;
   subscription?: UserSubscriptionSummary | null;
+  gender?: string | null;
+  // identity + age + women-only verification (Veriff)
+  identity_verified?: boolean;
+  age_verified?: boolean;
+  verification_status?: VerificationStatus;
+  verification_decline_reason?: VerificationDeclineReason | null;
+  verification_provider?: string | null;
+  verified_at?: string | null;
+}
+
+export type VerificationStatus =
+  | 'none'
+  | 'pending'
+  | 'approved'
+  | 'declined'
+  | 'expired'
+  | 'abandoned'
+  | 'resubmission_requested'
+  | 'review'
+  | 'manual_review_requested';
+
+export type VerificationDeclineReason = 'veriff_declined' | 'under_age' | 'gender_not_eligible';
+
+export interface IdentityStatus {
+  verified: boolean;
+  identity_verified: boolean;
+  age_verified: boolean;
+  verification_status: VerificationStatus;
+  verification_decline_reason: VerificationDeclineReason | null;
+  verification_provider: string | null;
+  verified_at: string | null;
 }
 
 export interface UserMini {
@@ -110,6 +142,8 @@ export interface UserDetails {
 export interface UsersQuery extends ListParams {
   status?: 'active' | 'suspended';
   verified?: 'true' | 'false';
+  identity_verified?: 'true' | 'false';
+  verification_status?: VerificationStatus;
 }
 
 // ---------- Trips ----------
@@ -279,6 +313,7 @@ export interface AppNotification {
   referenceId?: string;
   isRead: boolean;
   createdAt: string;
+  data?: { kind?: string; userId?: string; [key: string]: unknown };
 }
 
 export interface NotificationList {
@@ -319,4 +354,30 @@ export interface AdminAccount {
 }
 
 // ---------- Legal ----------
-export type LegalType = 'terms' | 'privacy' | 'community-guideline';
+export type LegalType = 'terms' | 'privacy' | 'community-guideline' | 'help';
+
+// ---------- FAQ ----------
+export interface Faq {
+  _id: string;
+  question: string;
+  answer: string;
+  category?: string;
+  order?: number;
+}
+
+export interface FaqInput {
+  question: string;
+  answer: string;
+  category?: string;
+  order?: number;
+}
+
+export interface SupportInfo {
+  email: string | null;
+  responseTime: string | null;
+}
+
+export interface FaqList {
+  data: Faq[];
+  support: SupportInfo;
+}

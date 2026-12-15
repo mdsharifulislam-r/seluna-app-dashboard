@@ -3,8 +3,10 @@ import {
   CheckCircleFilled,
   CheckCircleOutlined,
   ClockCircleOutlined,
+  CloseCircleOutlined,
   EyeOutlined,
   MoreOutlined,
+  SafetyCertificateOutlined,
   SearchOutlined,
   StopOutlined,
 } from '@ant-design/icons';
@@ -15,18 +17,25 @@ import { DataView, MobileCard } from '@/components/DataView';
 import { ErrorState } from '@/components/ErrorState';
 import { PlanBadge, StatusBadge } from '@/components/StatusBadge';
 import { UserCell } from '@/components/UserCell';
+import {
+  IDENTITY_FILTER_OPTIONS,
+  IdentityBadge,
+  identityFilterParams,
+  identityStatusOf,
+} from '@/components/IdentityBadge';
+import { useIdentityDecision } from './useIdentityDecision';
 import { useUrlSearch, useUrlState } from '@/hooks/useUrlState';
 import { formatDate, formatLocation } from '@/utils/format';
 import { isSuspended, useUserStatusDialog } from './useUserStatusDialog';
 
 export function VerifiedMark({ verified }: { verified?: boolean }) {
   return verified ? (
-    <Tooltip title="Verified">
-      <CheckCircleFilled style={{ color: 'var(--success)' }} aria-label="Verified" />
+    <Tooltip title="Email verified">
+      <CheckCircleFilled style={{ color: 'var(--success)' }} aria-label="Email verified" />
     </Tooltip>
   ) : (
-    <Tooltip title="Not verified">
-      <ClockCircleOutlined style={{ color: 'var(--warning)' }} aria-label="Not verified" />
+    <Tooltip title="Email not verified">
+      <ClockCircleOutlined style={{ color: 'var(--warning)' }} aria-label="Email not verified" />
     </Tooltip>
   );
 }
@@ -36,17 +45,30 @@ export default function UsersPage() {
   const search = useUrlSearch(url);
   const navigate = useNavigate();
   const statusDialog = useUserStatusDialog();
+  const identity = useIdentityDecision();
 
   const status = url.get('status') as UsersQuery['status'];
   const verified = url.get('verified') as UsersQuery['verified'];
+  const identityFilter = url.get('identity');
   const sort = url.get('sort') ?? '-createdAt';
 
-  const query: UsersQuery = { page: url.page, limit: url.limit, searchTerm: search.term, status, verified, sort };
+  const query: UsersQuery = {
+    page: url.page,
+    limit: url.limit,
+    searchTerm: search.term,
+    status,
+    verified,
+    sort,
+    ...identityFilterParams(identityFilter),
+  };
   const { data, isLoading, isFetching, isError, error, refetch } = useGetUsersQuery(query);
 
   const actionsMenu = (u: User): MenuProps => ({
     items: [
       { key: 'view', icon: <EyeOutlined />, label: 'View' },
+      ...(identityStatusOf(u) !== 'approved'
+        ? [{ key: 'approve', icon: <SafetyCertificateOutlined />, label: 'Approve identity' }]
+        : [{ key: 'decline', icon: <CloseCircleOutlined />, label: 'Revoke identity', danger: true }]),
       isSuspended(u)
         ? { key: 'activate', icon: <CheckCircleOutlined />, label: 'Activate' }
         : { key: 'suspend', icon: <StopOutlined />, label: 'Suspend', danger: true },
@@ -54,6 +76,8 @@ export default function UsersPage() {
     onClick: ({ key, domEvent }) => {
       domEvent.stopPropagation();
       if (key === 'view') navigate(`/users/${u._id}`);
+      else if (key === 'approve') identity.approve(u);
+      else if (key === 'decline') identity.decline(u);
       else statusDialog.open(u);
     },
   });
@@ -68,9 +92,15 @@ export default function UsersPage() {
       render: (_, u) => <PlanBadge name={u.subscription?.status === 'active' ? u.subscription.name : null} />,
     },
     {
-      title: 'Verified',
+      title: 'Identity',
+      key: 'identity',
+      width: 130,
+      render: (_, u) => <IdentityBadge user={u} />,
+    },
+    {
+      title: 'Email',
       dataIndex: 'verified',
-      width: 90,
+      width: 80,
       align: 'center',
       render: (v) => <VerifiedMark verified={v} />,
     },
@@ -127,12 +157,19 @@ export default function UsersPage() {
               value={verified ?? 'all'}
               onChange={(v) => url.set({ verified: v })}
               style={{ minWidth: 150 }}
-              aria-label="Filter by verification"
+              aria-label="Filter by email verification"
               options={[
-                { value: 'all', label: 'Any verification' },
-                { value: 'true', label: 'Verified' },
-                { value: 'false', label: 'Not verified' },
+                { value: 'all', label: 'Any email status' },
+                { value: 'true', label: 'Email verified' },
+                { value: 'false', label: 'Email not verified' },
               ]}
+            />
+            <Select
+              value={identityFilter ?? 'all'}
+              onChange={(v) => url.set({ identity: v === 'all' ? undefined : v })}
+              style={{ minWidth: 170 }}
+              aria-label="Filter by identity verification"
+              options={IDENTITY_FILTER_OPTIONS}
             />
             <Select
               value={sort}
@@ -165,7 +202,7 @@ export default function UsersPage() {
           isFetching={isFetching}
           scrollX={1100}
           onRowClick={(u) => navigate(`/users/${u._id}`)}
-          emptyTitle={search.term || status || verified ? 'No users match' : 'No users yet'}
+          emptyTitle={search.term || status || verified || identityFilter ? 'No users match' : 'No users yet'}
           renderCard={(u) => (
             <MobileCard onClick={() => navigate(`/users/${u._id}`)}>
               <div className="flex items-start justify-between gap-3">
@@ -183,6 +220,7 @@ export default function UsersPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <StatusBadge status={isSuspended(u) ? 'suspended' : u.status} />
                 <PlanBadge name={u.subscription?.status === 'active' ? u.subscription.name : null} />
+                <IdentityBadge user={u} />
                 <VerifiedMark verified={u.verified} />
                 <span>{formatLocation(u.city, u.country)}</span>
                 <span className="ml-auto">{formatDate(u.createdAt)}</span>

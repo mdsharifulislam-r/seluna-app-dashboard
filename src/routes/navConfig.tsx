@@ -8,6 +8,8 @@ import {
   FileTextOutlined,
   GiftOutlined,
   NotificationOutlined,
+  QuestionCircleOutlined,
+  SafetyOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
   TransactionOutlined,
@@ -35,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Community',
     items: [
       { path: '/users', label: 'Users', icon: <TeamOutlined /> },
+      { path: '/verifications', label: 'Verifications', icon: <SafetyOutlined /> },
       { path: '/trips', label: 'Trips', icon: <CompassOutlined /> },
       { path: '/events', label: 'Events', icon: <CalendarOutlined /> },
     ],
@@ -63,6 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/admins', label: 'Admins', icon: <SafetyCertificateOutlined />, superOnly: true },
       { path: '/settings/legal', label: 'Legal pages', icon: <FileTextOutlined /> },
+      { path: '/settings/faq', label: 'FAQs', icon: <QuestionCircleOutlined /> },
       { path: '/profile', label: 'Profile', icon: <UserOutlined /> },
     ],
   },

@@ -61,6 +61,7 @@ export const baseApi = createApi({
     'Admin',
     'Profile',
     'Legal',
+    'Faq',
   ],
   refetchOnReconnect: true,
   endpoints: () => ({}),

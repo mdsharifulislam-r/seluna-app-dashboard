@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { App, Button, Skeleton, Tabs } from 'antd';
-import { SaveOutlined } from '@ant-design/icons';
+import { ExportOutlined, SaveOutlined } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import { useGetLegalQuery, useSaveLegalMutation } from '@/api/legalApi';
 import type { LegalType } from '@/api/types';
@@ -16,7 +16,19 @@ const TABS: { key: LegalType; label: string; hint: string }[] = [
     label: 'Community Guidelines',
     hint: 'How members should treat each other on trips and events.',
   },
+  {
+    key: 'help',
+    label: 'Support info',
+    hint: 'Extra help text shown on the public support page (/support), e.g. safety tips or office hours. FAQs are managed under FAQs.',
+  },
 ];
+
+/** Public pages that render these documents (for App Store / Google Play). */
+const PUBLIC_PATH: Partial<Record<LegalType, string>> = {
+  terms: '/terms',
+  privacy: '/privacy',
+  help: '/support',
+};
 
 function LegalEditor({ type, hint }: { type: LegalType; hint: string }) {
   const { message } = App.useApp();
@@ -57,6 +69,11 @@ function LegalEditor({ type, hint }: { type: LegalType; hint: string }) {
         <p className="m-0 text-[13px] text-muted">{hint}</p>
         <div className="flex items-center gap-3">
           {dirty && <span className="text-[12px] text-warning">Unsaved changes</span>}
+          {PUBLIC_PATH[type] && (
+            <Button icon={<ExportOutlined />} href={PUBLIC_PATH[type]} target="_blank">
+              Public page
+            </Button>
+          )}
           <Button onClick={() => setDraft(data ?? '')} disabled={!dirty || saving}>
             Discard
           </Button>

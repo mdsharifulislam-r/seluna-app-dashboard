@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { registerNavigator } from '@/app/navigation';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
+import { PublicLayout } from '@/layouts/PublicLayout';
 import { ProtectedRoute, PublicOnlyRoute, SuperAdminRoute } from './guards';
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
@@ -25,6 +26,13 @@ const AdminsPage = lazy(() => import('@/pages/admins/AdminsPage'));
 const LegalPage = lazy(() => import('@/pages/settings/LegalPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
+const VerificationsPage = lazy(() => import('@/pages/verifications/VerificationsPage'));
+const FaqPage = lazy(() => import('@/pages/settings/FaqPage'));
+
+// Public pages (no login) for App Store / Google Play: terms, privacy, support
+const PublicTermsPage = lazy(() => import('@/pages/public/TermsPage'));
+const PublicPrivacyPage = lazy(() => import('@/pages/public/PrivacyPage'));
+const PublicSupportPage = lazy(() => import('@/pages/public/SupportPage'));
 
 function NavigatorBridge() {
   const navigate = useNavigate();
@@ -40,6 +48,13 @@ export function AppRouter() {
     <BrowserRouter>
       <NavigatorBridge />
       <Routes>
+        {/* Always public, signed in or not */}
+        <Route element={<PublicLayout />}>
+          <Route path="/terms" element={<PublicTermsPage />} />
+          <Route path="/privacy" element={<PublicPrivacyPage />} />
+          <Route path="/support" element={<PublicSupportPage />} />
+        </Route>
+
         <Route element={<PublicOnlyRoute />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
@@ -54,6 +69,7 @@ export function AppRouter() {
             <Route index element={<DashboardPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="users/:id" element={<UserDetailsPage />} />
+            <Route path="verifications" element={<VerificationsPage />} />
             <Route path="trips" element={<TripsPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="subscribers" element={<SubscribersPage />} />
@@ -72,6 +88,7 @@ export function AppRouter() {
             />
             <Route path="settings" element={<Navigate to="/settings/legal" replace />} />
             <Route path="settings/legal" element={<LegalPage />} />
+            <Route path="settings/faq" element={<FaqPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

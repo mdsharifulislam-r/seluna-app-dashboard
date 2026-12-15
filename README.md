@@ -124,7 +124,8 @@ Recharts, using the Seluna chart palette.
 |---|---|
 | `/login`, `/forgot-password`, `/verify-otp`, `/reset-password` | Auth |
 | `/` | Dashboard: KPIs, revenue, user growth, plan mix, trips vs events, recent users and payments |
-| `/users`, `/users/:id` | Users list (search, status and verified filters, suspend/activate) and user details |
+| `/users`, `/users/:id` | Users list (search, status, email and identity filters, suspend/activate, approve/revoke identity) and user details with an Identity verification card |
+| `/verifications` | Identity review queue (Veriff, women-only 18+): Needs review / In progress / Declined / Verified, approve or decline |
 | `/trips` | Trips: table/grid toggle, filters, details drawer, permanent delete with reason |
 | `/events` | Events: filters, details drawer with a paginated Members tab, delete with reason |
 | `/subscribers` | Active subscribers: change plan, cancel (immediately or at period end) |
@@ -134,5 +135,18 @@ Recharts, using the Seluna chart palette.
 | `/notifications/send` | Compose a push with a live phone preview, audience targeting and sent history |
 | `/notifications` | The admin's own inbox |
 | `/admins` | Admin accounts (super admin only) |
-| `/settings/legal` | Terms, Privacy and Community Guidelines in a TipTap rich-text editor |
+| `/settings/legal` | Terms, Privacy, Community Guidelines and Support info in a TipTap rich-text editor |
+| `/settings/faq` | FAQs shown in the app and on the public support page (add, edit, delete) |
+
+### Public pages (no login)
+
+For the App Store and Google Play listings. They work for everyone, signed in or not.
+
+| Route | Content | Store field |
+|---|---|---|
+| `/terms` | Terms & Conditions from Legal pages (falls back to a built-in default while empty) | Terms of use / EULA link |
+| `/privacy` | Privacy Policy from Legal pages (built-in default while empty) | Privacy Policy URL (both stores) |
+| `/support` | Contact, FAQs, Support info, and account deletion steps (`/support#delete-account`) | Support URL (Apple), account deletion URL (Google Play) |
+
+The support email comes from the backend's `EMAIL_SUPPORT` (via `GET /faq`), or `VITE_SUPPORT_EMAIL` as a fallback.
 | `/profile` | Profile (name, contact, photo) and Change password (`?tab=password`) |

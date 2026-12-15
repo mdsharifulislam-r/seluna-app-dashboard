@@ -4,10 +4,12 @@ import {
   ArrowRightOutlined,
   CalendarOutlined,
   CheckCircleOutlined,
+  CloseCircleOutlined,
   CompassOutlined,
   HeartOutlined,
   MailOutlined,
   PhoneOutlined,
+  SafetyCertificateOutlined,
   StopOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
@@ -23,7 +25,9 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { UserAvatar } from '@/components/UserCell';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { fileUrl, formatDate, formatDateRange, formatLocation, formatMoney } from '@/utils/format';
+import { DECLINE_REASON_LABEL, IdentityBadge, IdentityMark, identityStatusOf } from '@/components/IdentityBadge';
 import { VerifiedMark } from './UsersPage';
+import { useIdentityDecision } from './useIdentityDecision';
 import { isSuspended, useUserStatusDialog } from './useUserStatusDialog';
 
 export default function UserDetailsPage() {
@@ -32,6 +36,7 @@ export default function UserDetailsPage() {
   const isMobile = useIsMobile();
   const { data, isLoading, isError, error, refetch } = useGetUserDetailsQuery(id, { skip: !id });
   const statusDialog = useUserStatusDialog();
+  const identity = useIdentityDecision();
 
   if (isLoading) {
     return (
@@ -152,6 +157,8 @@ export default function UserDetailsPage() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="page-title !text-[22px]">{user.name}</h2>
+              <IdentityMark user={user} />
+              <IdentityBadge user={user} />
               <VerifiedMark verified={user.verified} />
               <StatusBadge status={suspended ? 'suspended' : user.status} />
             </div>
@@ -186,6 +193,47 @@ export default function UserDetailsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+        {/* Identity verification */}
+        <section className="seluna-card xl:col-span-5" aria-label="Identity verification">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center">
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-border-strong bg-surface-3 text-[22px]"
+              style={{ color: 'var(--primary)' }}
+            >
+              <SafetyCertificateOutlined />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="section-title !text-[16px]">Identity verification</h3>
+                <IdentityBadge user={user} />
+              </div>
+              <p className="m-0 mt-1 text-[13px] text-muted">
+                {identityStatusOf(user) === 'approved'
+                  ? `Verified woman, 18+${user.verified_at ? ` · since ${formatDate(user.verified_at)}` : ''}${
+                      user.verification_provider ? ` · via ${user.verification_provider}` : ''
+                    }`
+                  : user.verification_decline_reason
+                    ? DECLINE_REASON_LABEL[user.verification_decline_reason]
+                    : user.verification_status === 'manual_review_requested'
+                      ? 'She asked for a manual review. Check her profile and photos before deciding.'
+                      : 'Seluna is women-only: members need a Veriff ID + selfie check (18+, female) to use the app.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {identityStatusOf(user) !== 'approved' && (
+                <Button type="primary" icon={<SafetyCertificateOutlined />} onClick={() => identity.approve(user)}>
+                  Approve
+                </Button>
+              )}
+              {identityStatusOf(user) === 'approved' || user.verification_status !== 'declined' ? (
+                <Button danger icon={<CloseCircleOutlined />} onClick={() => identity.decline(user)}>
+                  {identityStatusOf(user) === 'approved' ? 'Revoke' : 'Decline'}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </section>
+
         {/* Profile info */}
         <section className="seluna-card xl:col-span-2" aria-label="Profile">
           <h3 className="section-title mb-2 !text-[16px]">Profile</h3>
@@ -202,6 +250,9 @@ export default function UserDetailsPage() {
               {user.date_of_birth && <span className="ml-2 text-muted">({formatDate(user.date_of_birth)})</span>}
             </InfoRow>
             <InfoRow label="Location">{formatLocation(user.city, user.country)}</InfoRow>
+            <InfoRow label="Gender">
+              <span className="capitalize">{user.gender ?? '—'}</span>
+            </InfoRow>
             <InfoRow label="Interests">
               <ChipList items={user.interests} />
             </InfoRow>

@@ -6,12 +6,14 @@ import {
   CrownOutlined,
   DollarOutlined,
   GiftOutlined,
+  SafetyOutlined,
   StopOutlined,
   TeamOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { useGetOverviewQuery, useGetStatisticsQuery } from '@/api/dashboardApi';
+import { useGetUsersQuery } from '@/api/usersApi';
 import type { Subscription, User } from '@/api/types';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -33,6 +35,9 @@ export default function DashboardPage() {
   const [year, setYear] = useState(CURRENT_YEAR);
   const overview = useGetOverviewQuery();
   const stats = useGetStatisticsQuery(year);
+  // members waiting for a manual identity decision
+  const reviews = useGetUsersQuery({ page: 1, limit: 1, verification_status: 'manual_review_requested' });
+  const pendingReviews = reviews.data?.pagination.total ?? 0;
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const o = overview.data;
@@ -67,6 +72,25 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-5">
+      {pendingReviews > 0 && (
+        <Link
+          to="/verifications"
+          className="flex items-center gap-3 rounded-[14px] border px-4 py-3 text-[14px]"
+          style={{
+            borderColor: 'color-mix(in srgb, var(--info) 40%, transparent)',
+            background: 'color-mix(in srgb, var(--info) 10%, transparent)',
+            color: 'var(--text)',
+          }}
+        >
+          <SafetyOutlined style={{ color: 'var(--info)', fontSize: 18 }} />
+          <span className="flex-1">
+            <strong>{pendingReviews}</strong> member{pendingReviews === 1 ? '' : 's'} waiting for an identity review
+          </span>
+          <span className="font-semibold" style={{ color: 'var(--primary)' }}>
+            Review now →
+          </span>
+        </Link>
+      )}
       {/* KPI row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
